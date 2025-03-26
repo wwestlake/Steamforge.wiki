@@ -1,0 +1,1 @@
+Copyright (C) 2025 William W. Westlake Jr. (wwestlake@lagdaemon.com) Released Under the MIT License.
