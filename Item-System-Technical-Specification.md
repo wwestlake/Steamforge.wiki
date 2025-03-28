@@ -1,210 +1,124 @@
-# 📦 Item System Technical Specification
+# Item System Technical Specification
 
-## Overview
-The item system in *Steamforge* uses a modular, component-driven architecture. It separates data, behavior, and visuals cleanly through metadata, gameplay tags, and soft asset references. Inheritance is minimal, limited to cases where the Liskov Substitution Principle applies. Behavior is layered on through components like `UItemComponent`, `UCraftableComponent`, and `UPlaceableComponent`.
-
-This document defines:
-- Core enumerations
-- Data table structures
-- JSON formats for mass ingestion
-- Naming conventions for asset lookup
-- Functional responsibilities of components
+This document outlines the complete design and requirements for the Steamforge item management system. It ensures consistent item behavior across inventory, crafting, world interaction, and save/load operations.
 
 ---
 
-## 🔠 Enums and Classifications
+## 1. Item Definition Structure
 
-### `EItemType`
-High-level category for inventory filtering, interaction logic, and crafting.
-```cpp
-UENUM(BlueprintType)
-enum class EItemType : uint8 {
-    Food, Drink, Tool, Weapon, MagicItem, Furniture, Material, MachinePart,
-    Currency, Spell, SummonToken, Blueprint, Book, QuestItem, Key,
-    Decorative, Drop, Container, Seed, Abstract
-};
-```
+All items must derive their identity and behavior from a centralized definition class.
 
-### `EItemConsumableType`
-Describes how an item is consumed.
-```cpp
-UENUM(BlueprintType)
-enum class EItemConsumableType : uint8 {
-    None, Eat, Drink, UseOnce, Read, Inject, Absorb
-};
-```
-
-### `ECraftability`
-Whether and how an item is crafted.
-```cpp
-UENUM(BlueprintType)
-enum class ECraftability : uint8 {
-    Unique, NonCraftableCommon, Handcrafted, BenchCrafted, MachineCrafted, Hybrid
-};
-```
-
-### `ECraftingContext`
-Defines the environment used to craft an item.
-```cpp
-UENUM(BlueprintType)
-enum class ECraftingContext : uint8 {
-    None, Inventory, BasicWorkbench, SteamForgeBench, AlchemyStove,
-    ArcEngraver, FabricatorEngine, MysticLoom, RitualCircle
-};
-```
+### `UItemDefinition`
+- **ID**: Unique Name/Guid (used for reference and serialization)
+- **DisplayName**: Localized name
+- **Description**: Localized tooltip/description text
+- **Icon**: `UTexture2D*` for UI display
+- **Weight**: Float, used in capacity calculations
+- **StackSize**: Max stackable quantity
+- **Tags**: `FGameplayTagContainer`, defines semantic role (e.g., Weapon, Magical, Tool)
+- **EquipmentSlotType** (optional): Enum or Tag (Head, Back, Tool, etc.)
+- **WorldActorClass** (optional): Class to spawn when dropped
 
 ---
 
-## 📋 Metadata and Recipes
+## 2. Item Instance Structure
 
-### `FItemTypeMatrixRow` (Data Table)
-Defines default behavior by `EItemType`.
-```cpp
-USTRUCT(BlueprintType)
-struct FItemTypeMatrixRow : public FTableRowBase {
-    GENERATED_BODY();
+Instances of items (e.g., in inventory) are lightweight references to the definition.
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) EItemType ItemType;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bTangible;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) EItemConsumableType ConsumableType;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bUsable;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bPlaceable;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bFunctional;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) bool bStatic;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FText Notes;
-};
-```
-#### JSON Example
-```json
-{
-  "ItemType": "Food",
-  "bTangible": true,
-  "ConsumableType": "Eat",
-  "bUsable": true,
-  "bPlaceable": false,
-  "bFunctional": false,
-  "bStatic": false,
-  "Notes": "Used to restore hunger and stamina."
-}
-```
+### `FItemInstance`
+- **ItemDef**: Pointer or soft class reference to `UItemDefinition`
+- **Quantity**: Int
+- **CustomData** (optional): Map or struct for durability, enchantments, or quality
 
 ---
 
-### `FCraftingRecipe` (Data Table)
-Defines ingredient-to-product crafting logic.
-```cpp
-USTRUCT(BlueprintType)
-struct FCraftingRecipe : public FTableRowBase {
-    GENERATED_BODY();
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FName RecipeID;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) ECraftability Craftability;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) ECraftingContext CraftingContext;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<FName> RequiredItemIDs;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) TArray<int32> RequiredQuantities;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FName OutputItemID;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) int32 OutputQuantity;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FGameplayTagContainer CraftingTags;
-};
-```
-#### JSON Example
-```json
-{
-  "RecipeID": "SteamHammerRecipe01",
-  "Craftability": "MachineCrafted",
-  "CraftingContext": "SteamForgeBench",
-  "RequiredItemIDs": ["Gear_Steel", "Core_Steam"],
-  "RequiredQuantities": [2, 1],
-  "OutputItemID": "SteamHammer_001",
-  "OutputQuantity": 1,
-  "CraftingTags": ["Tag.Crafting.SteamWeapon"]
-}
-```
-
----
-
-## 🧾 `FItemMetadata` (Data Table)
-Per-instance data defining individual item records.
-```cpp
-USTRUCT(BlueprintType)
-struct FItemMetadata : public FTableRowBase {
-    GENERATED_BODY();
-
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FName ItemID;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FText DisplayName;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FText Description;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) EItemType ItemType;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) FGameplayTagContainer ItemTags;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) ECraftability Craftability;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) ECraftingContext CraftingContext;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) TSoftObjectPtr<UTexture2D> Icon;
-    UPROPERTY(EditAnywhere, BlueprintReadWrite) TSoftObjectPtr<UStaticMesh> Mesh;
-};
-```
-#### JSON Example
-```json
-{
-  "ItemID": "wooden_chest_22",
-  "DisplayName": "Sturdy Wooden Chest",
-  "Description": "A basic container with moderate capacity.",
-  "ItemType": "Container",
-  "ItemTags": ["Item.Storage.Chest", "Item.Placeable"],
-  "Craftability": "BenchCrafted",
-  "CraftingContext": "BasicWorkbench",
-  "Icon": "/Game/UI/Icons/T_WoodenChest22_Icon.T_WoodenChest22_Icon",
-  "Mesh": "/Game/Props/Storage/SM_WoodenChest22.SM_WoodenChest22"
-}
-```
-
----
-
-## 🧩 Component System
-
-### `UItemComponent`
-- Stores `ItemID`
-- Loads `FItemMetadata`
-- Exposes common getters (type, tags, icon)
+## 3. Inventory Component
 
 ### `UInventoryComponent`
-- Manages stackable and unique items
-- Supports equip, drop, consume, transfer
+- **Items**: `TArray<FItemInstance>` or `TMap<SlotID, FItemInstance>`
+- **CapacityWeight**: Total weight limit
+- **CapacitySlots**: Optional slot limit
+- **Functions**:
+  - `AddItem(FItemInstance)`
+  - `RemoveItem(FName ItemID, int32 Quantity)`
+  - `TransferItem(UInventoryComponent* Target, FName ItemID, int32 Quantity)`
+  - `FindItemByTag(FGameplayTag Tag)`
 
-### `UCraftableComponent`
-- Reads `FCraftingRecipe`
-- Performs validation, crafting, and result output
-
-### `UPlaceableComponent`
-- World placement
-- Orientation and interaction proxy
-
-### Other Planned Components
-- `UStackableComponent`
-- `UConsumableComponent`
-- `UDecayComponent`
-- `UEquippableComponent`
-
-Each component is self-contained and can be added to any `AActor`.
+#### Replication
+- Use `OnRep_InventoryChanged` with custom replication rules to support multiplayer sync.
 
 ---
 
-## 🖼️ Asset Naming Convention
+## 4. Crafting System Integration
 
-Given `ItemID = wooden_chest_22`:
-| Purpose | Asset Path |
-|--------|-------------|
-| Icon | `T_WoodenChest22_Icon` |
-| Static Mesh | `SM_WoodenChest22` |
-| Thumbnail | `T_WoodenChest22_Preview` |
-| Material Variant | `M_WoodenChest22_Base` |
-
-Soft path references are constructed automatically. Missing assets will fallback to default icons or meshes.
-
-Example (Soft Path):
-```cpp
-FSoftObjectPath IconPath = FString::Printf(TEXT("Texture2D'/Game/UI/Icons/T_%s_Icon.T_%s_Icon'"), *ItemID, *ItemID);
-```
+- Recipes defined via DataTable (`FCraftingRecipe`)
+  - Inputs defined by tag or ID
+  - Outputs as `FItemInstance`
+- Support both tag-based and exact match crafting
+- Inventory component must support:
+  - `HasIngredients(FGameplayTagContainer)`
+  - `ConsumeIngredients(FGameplayTagContainer)`
 
 ---
 
-## ✅ Summary
-This system supports scalable, data-driven item generation and functionality using Unreal’s component architecture and data tables. Each element from visuals to behavior is either inferred from `ItemID` or driven by asset and tag metadata.
+## 5. ItemActor (World Drop Support)
+
+### `AItemActor`
+- Represents a physical item in the world
+- Must support:
+  - `FItemInstance` replication
+  - `OnInteract` to pick up or inspect
+  - Visual indicator of stack count
+  - Lifetime/despawn logic if needed
+
+---
+
+## 6. Save Game Support
+
+### `FInventorySaveData`
+- Serializable structure with item array
+- Integrated with character save or global save slot
+- `UInventoryComponent::SerializeInventory()` to export/save
+- `UInventoryComponent::LoadInventory(FInventorySaveData)` to restore
+
+---
+
+## 7. UI Integration
+
+- Inventory slot widget receives `FItemInstance`
+- Displays:
+  - Icon
+  - Quantity (if stackable)
+  - Durability or modifiers (if present)
+- Drag-and-drop must be supported between containers
+
+---
+
+## 8. Tags and Filtering
+
+- Use `FGameplayTagContainer` extensively for flexibility:
+  - Tool, Food, Weapon, Resource, Magical
+  - Used in filtering lists, crafting logic, quest needs, etc.
+- Items can be searched or queried by tag using helper functions
+
+---
+
+## 9. Networking
+
+If multiplayer is supported in future:
+- Inventory mutation must be server-authoritative
+- Drag/drop, equip, use actions routed through RPC
+- Item drops are replicated actors
+
+---
+
+## 10. Extensions (Planned or Optional)
+
+- Item modifiers (prefixes, suffixes, enchantments)
+- Durability tracking
+- Per-instance custom names or effects
+- In-world container actors
+
+---
+
+> This specification reflects the minimum requirements for a flexible, extensible, and data-driven item management system in Steamforge. As features are added, this doc will evolve accordingly.
