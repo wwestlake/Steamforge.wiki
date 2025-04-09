@@ -8,6 +8,12 @@ The Steamforge Modular Grid System is a construction and utility framework desig
 - Establishes a local coordinate system in **centimeter increments**.
 - Defines bounds for grid-based placement of all modular elements.
 - Acts as the central point for structure validation and integrity checks.
+- **Rotatable and Movable**: Foundations can be freely placed and oriented in UE4’s continuous 3D space.
+- **Grid Activation**: Each foundation enables a voxel-aligned grid within its bounds (1 cm³ resolution).
+- **Multi-Foundation Logic**:
+  - Foundations may be **connected**: snapping to shared anchor points and forming a unified grid system.
+  - Foundations may be **aligned but separated**: kept in sync via **survey tools** to allow remote utility linking (e.g., power lines, comm links).
+  - **Overlap is prohibited** between foundations.
 
 ## 2. Grid-Based Assembly
 - **Granularity**: 10cm grid resolution for finer detail and realistic proportions.
@@ -61,3 +67,5 @@ Each object placed within the grid has:
 
 ## Summary
 The Modular Grid System brings engineering discipline and industrial realism to player construction in Steamforge. By anchoring builds to foundation blocks and enabling centimeter-scale precision, players gain the tools to create intricate structures and systems that feel grounded in the game’s world of arcane machinery and steam-powered magic.
+
+The seamless interaction between Unreal Engine's continuous world and Steamforge’s localized grid systems allows for creative, scalable, and functionally rich player structures—whether tightly packed fortresses or sprawling modular facilities connected by surveyed alignment.
