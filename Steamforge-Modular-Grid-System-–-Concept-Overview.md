@@ -4,6 +4,8 @@
 The Steamforge Modular Grid System is a construction and utility framework designed to allow precise, structured building within a localized grid. Unlike voxel-based systems like Minecraft, Steamforge uses **centimeter-scaled grids** anchored to **foundation blocks**, enabling complex, engineered designs with industrial precision and a strong diegetic aesthetic.
 
 ## 1. Foundations as Anchors
+
+> *Note: A potential feature under consideration is a special relay or translation device that can bridge the grid systems of separate but aligned foundations. This would allow for the transfer of power, data, or other resources across disconnected platforms, enabling larger and more flexible builds without forcing structural connectivity.*
 - **Foundation Block**: The root element of a constructible area.
 - Establishes a local coordinate system in **centimeter increments**.
 - Defines bounds for grid-based placement of all modular elements.
