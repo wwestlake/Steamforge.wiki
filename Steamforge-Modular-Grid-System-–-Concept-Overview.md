@@ -35,5 +35,29 @@ The Steamforge Modular Grid System is a construction and utility framework desig
   - Certain machines require support or connection to a utility type.
   - Placement preview shows valid snap points and anchor requirements.
 
+## 5. Grid Objects (Placeables)
+
+### Core Properties
+Each object placed within the grid has:
+- **Dimensions**: Defined in centimeters (e.g., 10x1x1 cm wire, 5x5x3 cm valve)
+- **Anchor Type**: Floor, wall, ceiling, universal
+- **Shape Definition**: Occupies multiple grid units (voxel-like matrix, or mesh-bound with declared occupied volume)
+- **Orientation Rules**: Can rotate or mirror based on placement context
+
+### Types of Grid Objects
+- **Sockets & Interfaces** (1x1x1 cm): Wall plugs, pipe couplers, mana inlets
+- **Structural Elements** (10x10x10 cm and up): Beams, walls, girders
+- **Utility Conduits** (varies): Pipes, wires, tubes, glowing aether lines
+- **Machines & Devices**: Boilers, processors, valves, receivers
+- **Smart Nodes**: Logic gates, signal repeaters, converters
+- **Furniture & Fixtures**: Shelving, lights, panels
+- **Connectors**: Elbows, T-junctions, feedthroughs (may have rules for alignment and pressure)
+
+### Interaction Features
+- Can carry states: on/off, powered/unpowered, full/empty
+- May include **connectors** that auto-detect nearby compatible objects
+- Can define **pass-through rules**: fluid, pressure, energy, signal
+- Some objects may require **foundation contact** or bracing (e.g., heavy machines)
+
 ## Summary
 The Modular Grid System brings engineering discipline and industrial realism to player construction in Steamforge. By anchoring builds to foundation blocks and enabling centimeter-scale precision, players gain the tools to create intricate structures and systems that feel grounded in the game’s world of arcane machinery and steam-powered magic.
